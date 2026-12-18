@@ -23,6 +23,9 @@
       .graph-surface canvas { touch-action: pan-y; pointer-events: none; }
       #CSConsole { display: none; }
       .field-label, .row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 650; margin-bottom: 6px; }
+      .objective-input-row {display: grid;grid-template-columns: auto minmax(0, 1fr);gap: 9px;align-items: center;}
+      .objective-prefix {font-size: 17px;font-weight: 700;white-space: nowrap;}
+
       .condition { margin-top: 12px; }
       .formula { display: grid; grid-template-columns: minmax(0, 1fr) minmax(56px, .48fr) minmax(0, .75fr); gap: 7px; align-items: center; }
       input[type=text], select, button { width: 100%; min-width: 0; min-height: 44px; font: inherit; font-size: 16px; border: 1px solid #a9bbcf; border-radius: 7px; padding: 8px 10px; background: #fff; color: #203049; }
@@ -4889,7 +4892,10 @@ var cdy = CindyJS({
         <form id="formulaForm">
           <fieldset id="formulaFields" disabled>
           <label class="field-label" for="expr0">目的関数</label>
-          <input type="text" id="expr0" value="x+y" autocomplete="off" spellcheck="false">
+          <div class="objective-input-row">
+            <span class="objective-prefix" aria-hidden="true">P =</span>
+            <input type="text" id="expr0" value="x+y" autocomplete="off" spellcheck="false">
+          </div>
           <div class="condition">
             <div class="row-head"><label for="expr1">制約条件1</label><label class="toggle"><input type="checkbox" id="line1" checked>表示</label></div>
             <div class="formula">
