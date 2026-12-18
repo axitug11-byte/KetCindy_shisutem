@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f0f4f8">
+<title>数値解析｜方程式の近似解法</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;color:#203049;background:#f0f4f8}
+*{box-sizing:border-box}body{margin:0}.page{max-width:1400px;margin:auto;padding:20px clamp(12px,2.5vw,32px) 32px}
+h1{font-size:clamp(22px,3vw,30px);margin:0 0 16px}h2{font-size:18px;margin:0 0 14px}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);grid-template-areas:"graph inputs" "graph display";gap:16px;align-items:start}
+.panel{background:#fff;border:1px solid #d7e2ed;border-radius:14px;padding:18px;min-width:0}
+.graph{grid-area:graph}.inputs{grid-area:inputs}.display{grid-area:display}
+.graph-wrap{width:100%;aspect-ratio:40/28;min-height:300px;background:#f7f7f7;border:1px solid #d7e2ed;border-radius:8px;overflow:hidden}
+svg{width:100%;height:100%;display:block}input[type=text],input[type=number],button{width:100%;min-width:0;min-height:44px;font:inherit;font-size:16px;border:1px solid #a9bbcf;border-radius:7px;padding:8px 10px;background:#fff;color:#203049}
+input[type=text],input[type=number]{background:#fffdf4}.field{margin-top:11px}.field label,.row-head{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:650;margin-bottom:5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.toggle{display:inline-flex;align-items:center;gap:7px;min-height:38px;font-size:14px;font-weight:500}.toggle input{width:20px;height:20px;accent-color:#2366a6}
+button{background:#2366a6;color:white;border-color:#2366a6;font-weight:650;cursor:pointer;margin-top:14px}.options{display:flex;flex-wrap:wrap;gap:4px 16px}
+.chart-switches{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chart-switches button{width:auto;flex:1 1 180px;min-height:40px;margin:0;padding:7px 12px;font-size:14px}
+.chart-switches button[aria-pressed="true"]{background:#174b78;border-color:#174b78;box-shadow:inset 0 0 0 2px #fff}
+.chart-switches button[aria-pressed="false"]{background:#fff;color:#2366a6;border-color:#a9bbcf}
+.slider-label{display:flex;justify-content:space-between;margin-top:12px;font-weight:650}input[type=range]{width:100%;height:40px;accent-color:#2366a6}
+output{color:#2366a6;font-variant-numeric:tabular-nums}.hint,.status{font-size:13px;line-height:1.5;color:#59697c}.status.error{color:#a12424}.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:10px;font-size:13px}.dot{display:inline-block;width:20px;height:4px;vertical-align:middle;margin-right:6px;border-radius:3px}
+@media(max-width:850px){.page{padding:16px 12px 24px}.layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"inputs" "graph" "display";gap:12px}.panel{padding:14px}.graph{padding:12px}.graph-wrap{min-height:260px}}
+@media(max-width:380px){.page{padding-inline:8px}.panel{padding:10px}.grid2{grid-template-columns:1fr}.graph-wrap{min-height:230px}}
+:focus-visible{outline:3px solid #5e9ee3;outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="page">
+<h1>数値解析｜方程式の近似解法</h1>
+<div class="layout">
+<section class="panel inputs">
+<h2>関数・計算条件</h2>
+<form id="form">
+<div class="field"><label for="func">関数 f(x)</label><input id="func" type="text" value="x^2-2" spellcheck="false"></div>
+<div class="grid2">
+<div class="field"><label for="iterations">反復回数 n</label><input id="iterations" type="number" min="1" max="100" step="1" value="6"></div>
+<div class="field"><label for="a">2分法の左端 a</label><input id="a" type="number" step="any" value="0"></div>
+<div class="field"><label for="b">2分法の右端 b</label><input id="b" type="number" step="any" value="2"></div>
+<div class="field"><label for="newton">ニュートン法の初期値 X</label><input id="newton" type="number" step="any" value="1"></div>
+<div class="field"><label for="secant0">割線法の初期値 X0</label><input id="secant0" type="number" step="any" value="0"></div>
+<div class="field"><label for="secant1">割線法の初期値 X1</label><input id="secant1" type="number" step="any" value="2"></div>
+</div>
+<button type="submit">計算・グラフに反映</button>
+<p class="hint">関数は例のように入力してください：x^2-2、x^3-x-1、sin(x)-0.5。利用可能：sin, cos, tan, exp, log, sqrt, abs, pi, e</p>
+</section>
+<section class="panel graph">
+<h2 id="graphTitle">近似値グラフ</h2>
+<div class="graph-wrap"><svg id="plot" viewBox="0 0 800 560" role="img" aria-label="反復回数に対する近似値または誤差のグラフ"></svg></div>
+<div class="legend">
+<div><span class="dot" style="background:#00a6c7"></span>はさみうち法（偽位置法）</div>
+<div><span class="dot" style="background:#cc35a8"></span>2分法</div>
+<div><span class="dot" style="background:#83b83c"></span>ニュートン法</div>
+<div><span class="dot" style="background:#2366c8"></span>割線法</div>
+</div>
+<p class="status" id="status" role="status">初期値を表示しています。</p>
+</section>
+<section class="panel display">
+<h2>表示・グラフ操作</h2>
+<div class="options">
+<label class="toggle"><input type="checkbox" id="show1" checked>はさみうち法</label>
+<label class="toggle"><input type="checkbox" id="show2" checked>2分法</label>
+<label class="toggle"><input type="checkbox" id="show3" checked>ニュートン法</label>
+<label class="toggle"><input type="checkbox" id="show4" checked>割線法</label>
+</div>
+<div class="chart-switches" role="group" aria-label="グラフの種類">
+<button type="button" id="approxModeBtn" aria-pressed="true">近似値グラフに切替</button>
+<button type="button" id="errorModeBtn" aria-pressed="false">誤差グラフに切替</button>
+</div>
+
+</section>
+</div>
+</main>
+<script>
+(() => {
+const $=id=>document.getElementById(id);
+const colors=['#00a6c7','#cc35a8','#83b83c','#2366c8'];
+let result=null;
+function makeFunction(source){
+  let s=source.trim().replace(/\^/g,'**');
+  if(!s) throw Error('関数 f(x) を入力してください。');
+  if(!/^[0-9xXeEpiPI+\-*/().,\sA-Za-z_*]+$/.test(s)) throw Error('関数に使用できない文字が含まれています。');
+  const names=['sin','cos','tan','asin','acos','atan','sqrt','abs','exp','log','ln','pow','PI','E'];
+  const allowed=new Set([...names,'x','Math','pi','e']);
+  const ids=s.match(/[A-Za-z_][A-Za-z_0-9]*/g)||[];
+  for(const id of ids) if(!allowed.has(id)) throw Error('使用できない関数・文字です: '+id);
+  s=s.replace(/\b(sin|cos|tan|asin|acos|atan|sqrt|abs|exp|log|ln|pow)\b/g,(name)=>'Math.'+(name==='ln'?'log':name))
+     .replace(/\b(pi|PI)\b/g,'Math.PI').replace(/\b(e|E)\b/g,'Math.E');
+  const fn=new Function('x','"use strict"; return ('+s+');');
+  return x=>{const y=fn(x);return Number.isFinite(y)?y:NaN};
+}
+const ROOT_TOL=1e-12;
+function repeatLast(points,n){
+  if(!points.length)return points;
+  while(points.length<n) points.push({i:points.length+1,v:points[points.length-1].v,stable:true});
+  return points;
+}
+function calc(){
+ const f=makeFunction($('func').value);
+ const rawN=Number($('iterations').value);
+ if(!Number.isFinite(rawN)||rawN<1) throw Error('反復回数 n は1以上の整数を入力してください。');
+ const n=Math.max(1,Math.min(100,Math.floor(rawN)));
+ const a=Number($('a').value),b=Number($('b').value),X=Number($('newton').value),X0=Number($('secant0').value),X1=Number($('secant1').value);
+ if(![a,b,X,X0,X1].every(Number.isFinite)) throw Error('初期値を正しく入力してください。');
+ const rootData=bisect(f,a,b,100), root=rootData.root, rootok=rootData.ok;
+ const methods=[];
+ // はさみうち法（偽位置法）
+ let l=a,r=b,fl=f(l),fr=f(r),p=[],state='';
+ if(fl===0){p=[{i:1,v:l}];repeatLast(p,n);state='端点が解';}
+ else if(fr===0){p=[{i:1,v:r}];repeatLast(p,n);state='端点が解';}
+ else if(fl*fr<0){
+  for(let i=1;i<=n;i++){
+   const den=fr-fl;
+   if(!Number.isFinite(den)||Math.abs(den)<Number.EPSILON){state='分母が0に近いため停止';break;}
+   const c=(l*fr-r*fl)/den,fc=f(c);
+   if(!Number.isFinite(c)||!Number.isFinite(fc)){state='計算値が有効範囲外のため停止';break;}
+   p.push({i,v:c});
+   if(fc===0||Math.abs(fc)<=ROOT_TOL){state='収束';repeatLast(p,n);break;}
+   if(fl*fc<0){r=c;fr=fc;}else{l=c;fl=fc;}
+  }
+ }else state='初期区間で符号が変わらないため計算できません';
+ if(!state&&p.length===n)state='指定回数まで計算';
+ methods.push({name:'はさみうち法',points:p,state});
+ // 2分法
+ l=a;r=b;fl=f(l);fr=f(r);p=[];state='';
+ if(fl===0){p=[{i:1,v:l}];repeatLast(p,n);state='端点が解';}
+ else if(fr===0){p=[{i:1,v:r}];repeatLast(p,n);state='端点が解';}
+ else if(fl*fr<0){
+  for(let i=1;i<=n;i++){
+   const c=l+(r-l)/2,fc=f(c);
+   if(!Number.isFinite(c)||!Number.isFinite(fc)){state='計算値が有効範囲外のため停止';break;}
+   p.push({i,v:c});
+   if(fc===0||Math.abs(fc)<=ROOT_TOL){state='収束';repeatLast(p,n);break;}
+   if(fl*fc<0){r=c;fr=fc;}else{l=c;fl=fc;}
+  }
+ }else state='初期区間で符号が変わらないため計算できません';
+ if(!state&&p.length===n)state='指定回数まで計算';
+ methods.push({name:'2分法',points:p,state});
+ // ニュートン法（KetCindyと同じ中央差分）
+ let cur=X;p=[];state='';const h=1e-5;
+ for(let i=1;i<=n;i++){
+  const fcur=f(cur);
+  if(!Number.isFinite(fcur)){state='関数値が有効範囲外のため停止';break;}
+  if(fcur===0||Math.abs(fcur)<=ROOT_TOL){p.push({i,v:cur});state='収束';repeatLast(p,n);break;}
+  const d=(f(cur+h)-f(cur-h))/(2*h);
+  if(!Number.isFinite(d)||Math.abs(d)<=1e-10){state='微分値が0または小さすぎるため停止';break;}
+  const next=cur-fcur/d;
+  if(!Number.isFinite(next)){state='次の近似値が有効範囲外のため停止';break;}
+  p.push({i,v:next});cur=next;
+  if(Math.abs(f(cur))<=ROOT_TOL){state='収束';repeatLast(p,n);break;}
+ }
+ if(!state&&p.length===n)state='指定回数まで計算';
+ methods.push({name:'ニュートン法',points:p,state});
+ // 割線法
+ let x0=X0,x1=X1;p=[];state='';
+ for(let i=1;i<=n;i++){
+  const f0=f(x0),f1=f(x1);
+  if(!Number.isFinite(f0)||!Number.isFinite(f1)){state='関数値が有効範囲外のため停止';break;}
+  if(f1===0||Math.abs(f1)<=ROOT_TOL){p.push({i,v:x1});state='収束';repeatLast(p,n);break;}
+  const den=f1-f0;
+  if(!Number.isFinite(den)||Math.abs(den)<=1e-12){state='分母が0または小さすぎるため停止';break;}
+  const x2=x1-f1*(x1-x0)/den;
+  if(!Number.isFinite(x2)){state='次の近似値が有効範囲外のため停止';break;}
+  p.push({i,v:x2});x0=x1;x1=x2;
+  if(Math.abs(f(x1))<=ROOT_TOL){state='収束';repeatLast(p,n);break;}
+ }
+ if(!state&&p.length===n)state='指定回数まで計算';
+ methods.push({name:'割線法',points:p,state});
+ result={f,n,root,rootok,methods};
+}
+function bisect(f,a,b,n){
+ let fa=f(a),fb=f(b);
+ if(!Number.isFinite(fa)||!Number.isFinite(fb))return {ok:false,root:NaN};
+ if(fa===0)return {ok:true,root:a};
+ if(fb===0)return {ok:true,root:b};
+ if(fa*fb>0)return {ok:false,root:NaN};
+ let m=NaN;
+ for(let i=0;i<n;i++){
+  m=a+(b-a)/2;const fm=f(m);
+  if(!Number.isFinite(fm))return {ok:false,root:NaN};
+  if(fm===0||Math.abs(fm)<=1e-15)return {ok:true,root:m};
+  if(fa*fm<0){b=m;fb=fm;}else{a=m;fa=fm;}
+ }
+ return {ok:true,root:m};
+}
+function draw(){
+ if(!result)return;
+ const svg=$('plot'),W=800,H=560,L=72,R=24,T=28,B=62,iw=W-L-R,ih=H-T-B;
+ const err=document.body.dataset.graphMode==='error';
+ $('approxModeBtn').setAttribute('aria-pressed',String(!err));
+ $('errorModeBtn').setAttribute('aria-pressed',String(err));
+ $('graphTitle').textContent=err?'誤差グラフ（対数目盛）':'近似値グラフ';
+ const shown=result.methods.map((m,i)=>({...m,index:i,visible:$('show'+(i+1)).checked}));
+ let vals=[];
+ shown.forEach(m=>m.points.forEach(p=>{if(!err)vals.push(p.v);else if(result.rootok){const e=Math.abs(p.v-result.root);vals.push(Math.log10(Math.max(e,1e-12)))}}));
+ if(!err&&result.rootok) vals.push(result.root);
+ if(vals.length===0)vals=err?[-12,0]:[-1,1];
+ let ymin=Math.min(...vals),ymax=Math.max(...vals);
+ if(err){ymin=Math.min(-12,ymin-1);ymax=Math.max(0,ymax+1)}else{if(ymax-ymin<1e-8){ymin-=.5;ymax+=.5}const pad=(ymax-ymin)*.1;ymin-=pad;ymax+=pad}
+ const xmax=Math.max(2,result.n+1);
+ const X=i=>L+(i/xmax)*iw, Y=v=>T+ih-(v-ymin)/(ymax-ymin)*ih;
+ let out='';
+ const line=(x1,y1,x2,y2,stroke='#dce3eb',sw=1)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${sw}"/>`;
+ const txt=(x,y,t,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="13" fill="#536276">${t}</text>`;
+ for(let k=0;k<=10;k++){const y=T+ih*k/10;out+=line(L,y,W-R,y,'#e1e6ed',1);const v=ymax-(ymax-ymin)*k/10;out+=txt(L-10,y+4,err?'10^'+v.toFixed(1):v.toPrecision(3),'end')}
+ for(let k=0;k<=Math.min(10,result.n+1);k++){const x=X(k);out+=line(x,T,x,T+ih,'#edf0f4',1);out+=txt(x,T+ih+23,String(k))}
+ out+=line(L,T+ih,W-R,T+ih,'#203049',1.6)+line(L,T,L,T+ih,'#203049',1.6);
+ out+=txt(L+iw/2,H-12,'反復回数 k')+`<text x="18" y="${T+ih/2}" transform="rotate(-90 18 ${T+ih/2})" text-anchor="middle" font-size="13" fill="#536276">${err?'誤差（対数目盛）':'近似値'}</text>`;
+ if(err&&!result.rootok){out+=txt(L+iw/2,T+ih/2,'区間の両端で関数の符号が異なるように設定してください');}
+ else shown.forEach(m=>{
+  if(!m.visible)return;
+  const pts=m.points.map(p=>({x:X(p.i),y:Y(err?Math.log10(Math.max(Math.abs(p.v-result.root),1e-12)):p.v)}));
+  if(pts.length){out+=`<polyline points="${pts.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="${colors[m.index]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;pts.forEach(p=>out+=`<circle cx="${p.x}" cy="${p.y}" r="4" fill="${colors[m.index]}"/>`)}
+ });
+ if(!err&&result.rootok){const y=Y(result.root);out+=line(L,y,W-R,y,'#d22',1.5)+'<text x="'+(W-R-4)+'" y="'+(y-7)+'" text-anchor="end" font-size="12" fill="#c22">真の解（数値計算）</text>'}
+ svg.innerHTML=out;
+ 
+ 
+
+
+
+const lines = result.methods.map(m => {
+  const last = m.points.at(-1);
+  let value = '計算できません';
+
+  if (last) {
+    if (err) {
+      value = result.rootok
+        ? Math.abs(last.v - result.root).toExponential(6)
+        : '---';
+    } else {
+      value = last.v.toPrecision(10);
+    }
+  }
+
+  return `<div>${m.name}：${value}</div>`;
+}).join('');
+
+$('status').innerHTML = lines;
+
+}
+
+function update(e){if(e)e.preventDefault();try{calc();draw();$('status').classList.remove('error')}catch(err){$('status').textContent=err.message;$('status').classList.add('error')}}
+$('form').addEventListener('submit',update);
+['show1','show2','show3','show4'].forEach(id=>$(id).addEventListener('input',draw));
+$('approxModeBtn').addEventListener('click',()=>{document.body.dataset.graphMode='approx';draw()});
+$('errorModeBtn').addEventListener('click',()=>{document.body.dataset.graphMode='error';draw()});
+update();
+})();
+</script>
+</body>
+</html>
