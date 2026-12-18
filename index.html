@@ -62,6 +62,23 @@
         .formula { gap: 5px; }
         .display-options { grid-template-columns: 1fr; }
       }
+
+      
+/* 使い方 */
+      .usage{width:100%;margin:0 0 16px;padding:12px 15px;background:#f7fbfd;border:1px solid #b9cbd9;border-radius:12px;color:#203049;}
+
+      .usage summary{font-weight:700;color:#24547d;cursor:pointer;list-style:none;}
+
+      .usage summary::-webkit-details-marker{display:none;}
+
+      .usage summary::before{content:"▼ ";font-size:13px;}
+
+      .usage[open] summary{margin-bottom:12px;}
+
+      .usage p{margin:8px 0;line-height:1.75;font-size:14px;}
+
+
+
     </style>
     <link rel="stylesheet" href="https://cindyjs.org/dist/v0.8.8/CindyJS.css">
     <script type="text/javascript" src="https://cindyjs.org/dist/v0.8.8/Cindy.js"></script>
@@ -4883,10 +4900,45 @@ var cdy = CindyJS({
 }
     </script>
 </head>
+
 <body>
   <main class="page">
+
     <h1>システム工学｜線形計画法</h1>
+
+    <!-- 使い方 -->
+    <details class="usage">
+      <summary>使い方 </summary>
+
+      <p><strong>① 目的関数を入力する</strong><br>
+      最大化・最小化したい目的関数を入力します。
+      例えば、3x+5y と入力します。</p>
+
+      <p><strong>② 制約条件を入力する</strong><br>
+      制約条件1・制約条件2の左辺、右辺、
+      不等号（≤・≥）を設定します。</p>
+
+      <p><strong>③ 非負条件を設定する</strong><br>
+      x、yが0以上となる条件を設定します。
+      必要に応じて表示・非表示を切り替えられます。</p>
+
+      <p><strong>④ グラフに反映する</strong><br>
+      「グラフに反映」ボタンを押すと、
+      入力した目的関数と制約条件がグラフに反映されます。</p>
+
+      <p><strong>⑤ 最大値・最小値を確認する</strong><br>
+      「最大値の表示」「最小値の表示」にチェックを入れると、
+      目的関数の最大値・最小値を確認できます。</p>
+
+      <p><strong>⑥ グラフを操作する</strong><br>
+      「交点の座標」で交点の表示を切り替えられます。
+      また、切片 b のスライダーで目的関数の直線を動かせます。</p>
+
+    </details>
+
+    <!-- ここから下は元のコードをそのまま残す -->
     <div class="layout">
+
       <section class="panel inputs" aria-labelledby="inputHeading">
         <h2 id="inputHeading">目的関数・制約条件</h2>
         <form id="formulaForm">
