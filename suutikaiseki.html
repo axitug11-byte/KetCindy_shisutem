@@ -26,12 +26,94 @@ output{color:#2366a6;font-variant-numeric:tabular-nums}.hint,.status{font-size:1
 @media(max-width:850px){.page{padding:16px 12px 24px}.layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"inputs" "graph" "display";gap:12px}.panel{padding:14px}.graph{padding:12px}.graph-wrap{min-height:260px}}
 @media(max-width:380px){.page{padding-inline:8px}.panel{padding:10px}.grid2{grid-template-columns:1fr}.graph-wrap{min-height:230px}}
 :focus-visible{outline:3px solid #5e9ee3;outline-offset:2px}
+
+/* 使い方 */
+.usage{
+  margin:0 0 16px;
+  padding:12px 15px;
+  background:#f7fbfd;
+  border:1px solid #b9cbd9;
+  border-radius:12px;
+  color:#203049;
+}
+
+.usage summary{
+  font-weight:700;
+  color:#24547d;
+  cursor:pointer;
+  list-style:none;
+}
+
+.usage summary::-webkit-details-marker{
+  display:none;
+}
+
+.usage summary::before{
+  content:"▼ ";
+  font-size:13px;
+}
+
+.usage[open] summary{
+  margin-bottom:12px;
+}
+
+.usage p{
+  margin:8px 0;
+  line-height:1.75;
+  font-size:14px;
+}
+
+.usage .usage-end{
+  margin-top:12px;
+  margin-bottom:0;
+}
+
+
 </style>
 </head>
 <body>
 <main class="page">
 <h1>数値解析｜方程式の近似解法</h1>
+
+
+
+<details class="usage">
+  <summary>使い方</summary>
+
+  <p><strong>① 関数：</strong>
+  求めたい方程式を f(x)=0 の形で考え、左辺を入力します。
+  （例：x^2-2、x^3-x-1、sin(x)-0.5）</p>
+
+  <p><strong>② 反復回数：</strong>
+  計算を繰り返す回数 n を入力します。</p>
+
+  <p><strong>③ 初期値：</strong>
+  2分法とはさみうち法では区間の左端 a・右端 b、
+  ニュートン法では初期値 X、
+  割線法では初期値 X0・X1 を入力します。
+  2分法とはさみうち法では、原則として
+  f(a) と f(b) の符号が異なる区間を指定してください。</p>
+
+  <p><strong>④ 入力形式：</strong>
+  べき乗は ^（例：x^2）、掛け算は * を使います。
+  使用できる関数は sin、cos、tan、exp、log、
+  ln、sqrt、abs などです。
+  円周率は pi、ネイピア数は e と入力できます。</p>
+
+  <p><strong>⑤ 計算・グラフ：</strong>
+  「計算・グラフに反映」を押すと計算結果が更新されます。
+  表示したい計算手法を選び、
+  「近似値グラフ」「誤差グラフ」を切り替えて
+  収束の様子を確認できます。</p>
+
+  <p class="usage-end">
+  入力が終わったら「計算・グラフに反映」を押してください。
+  </p>
+</details>
+
 <div class="layout">
+
+
 <section class="panel inputs">
 <h2>関数・計算条件</h2>
 <form id="form">
@@ -74,6 +156,7 @@ output{color:#2366a6;font-variant-numeric:tabular-nums}.hint,.status{font-size:1
 </section>
 </div>
 </main>
+
 <script>
 (() => {
 const $=id=>document.getElementById(id);
